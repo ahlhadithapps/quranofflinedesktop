@@ -17,7 +17,8 @@ const CONFIG = {
   // Должны совпадать с artifactName в конфиге electron-builder.
   // Плейсхолдер {version} подставляется автоматически.
   assets: {
-    mac: "Quran-Offline-{version}-arm64.dmg", // Apple Silicon
+    mac_arm: "Quran-Offline-{version}-arm64.dmg", // Apple Silicon (M1–M4)
+    mac_intel: "Quran-Offline-{version}-x64.dmg", // Intel
     win: "Quran-Offline-{version}-setup.exe",
   },
 };
@@ -33,6 +34,26 @@ function detectOS() {
   if (hay.includes("mac")) return OS.MAC;
   if (hay.includes("win")) return OS.WIN;
   return OS.OTHER;
+}
+
+// Попытка отличить Apple Silicon от Intel по GPU (WebGL renderer).
+// Ненадёжно на 100%, поэтому используется только для выбора кнопки
+// по умолчанию — оба варианта всё равно доступны в секции «Скачать».
+// Возвращает "arm" | "intel" | null (не определили).
+function detectMacArch() {
+  try {
+    const canvas = document.createElement("canvas");
+    const gl = canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
+    if (!gl) return null;
+    const dbg = gl.getExtension("WEBGL_debug_renderer_info");
+    const renderer = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : "";
+    const r = renderer.toLowerCase();
+    if (r.includes("apple")) return "arm";
+    if (r.includes("intel") || r.includes("amd") || r.includes("radeon")) return "intel";
+  } catch (e) {
+    /* WebGL недоступен — оставляем выбор по умолчанию */
+  }
+  return null;
 }
 
 // Ссылка на скачивание конкретного установщика через "latest".
@@ -81,7 +102,8 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // Кнопки скачивания в секции download.
-  document.querySelectorAll('[data-download="mac"]').forEach((el) => bindDownload(el, "mac"));
+  document.querySelectorAll('[data-download="mac_arm"]').forEach((el) => bindDownload(el, "mac_arm"));
+  document.querySelectorAll('[data-download="mac_intel"]').forEach((el) => bindDownload(el, "mac_intel"));
   document.querySelectorAll('[data-download="win"]').forEach((el) => bindDownload(el, "win"));
 
   // Главная кнопка в hero — под определённую систему.
@@ -91,12 +113,20 @@ document.addEventListener("DOMContentLoaded", () => {
   const pIcon = document.getElementById("primary-download-icon");
   const secondary = document.getElementById("secondary-download");
 
-  if (os === OS.MAC || os === OS.WIN) {
-    bindDownload(primary, os);
-    pText.textContent = `Скачать для ${OS_NAME[os]}`;
-    pSub.textContent = os === OS.MAC ? "Apple Silicon и Intel · .dmg" : "Windows 10/11 · .exe";
-    pIcon.innerHTML = OS_ICON[os];
-    if (secondary) secondary.textContent = os === OS.MAC ? "Версия для Windows" : "Версия для macOS";
+  if (os === OS.MAC) {
+    const arch = detectMacArch() || "arm"; // по умолчанию — Apple Silicon
+    const kind = arch === "intel" ? "mac_intel" : "mac_arm";
+    bindDownload(primary, kind);
+    pText.textContent = "Скачать для macOS";
+    pSub.textContent = (arch === "intel" ? "Intel" : "Apple Silicon") + " · .dmg";
+    pIcon.innerHTML = OS_ICON.mac;
+    if (secondary) secondary.textContent = "Версия для Windows";
+  } else if (os === OS.WIN) {
+    bindDownload(primary, "win");
+    pText.textContent = "Скачать для Windows";
+    pSub.textContent = "Windows 10/11 · .exe";
+    pIcon.innerHTML = OS_ICON.win;
+    if (secondary) secondary.textContent = "Версия для macOS";
   } else {
     // Неизвестная система (Linux и т.п.) — ведём к выбору.
     primary.setAttribute("href", "#download");
