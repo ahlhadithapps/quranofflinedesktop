@@ -11,14 +11,14 @@ const CONFIG = {
   repo: "AkhmetovA9910/quran_offline_assets",
 
   // Текущая версия (показывается на сайте).
-  version: "0.1.0",
+  version: "0.2.0",
 
   // Имена файлов установщиков в GitHub Release.
   // Должны совпадать с artifactName в конфиге electron-builder.
   // Плейсхолдер {version} подставляется автоматически.
   assets: {
-    mac: "Quran-Offline-{version}-universal.dmg", // Apple Silicon + Intel
-    win: "Quran-Offline-Setup-{version}.exe",
+    mac: "Quran-Offline-{version}-arm64.dmg", // Apple Silicon
+    win: "Quran-Offline-{version}-setup.exe",
   },
 };
 
