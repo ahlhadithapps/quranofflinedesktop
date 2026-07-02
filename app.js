@@ -8,7 +8,7 @@
 const CONFIG = {
   // GitHub-репозиторий в формате "владелец/репозиторий".
   // Например: "aitzhan/quran-offline-desktop"
-  repo: "OWNER/REPO",
+  repo: "AkhmetovA9910/quran_offline_assets",
 
   // Текущая версия (показывается на сайте).
   version: "0.1.0",
